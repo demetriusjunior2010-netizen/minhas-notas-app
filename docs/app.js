@@ -15,7 +15,7 @@ function exemplo(sis) {
   })));
 }
 const fmtIn = v => v == null ? '' : String(+(+v).toFixed(2)).replace('.', ',');
-const novo = () => { const sis = M.preset('simples'); return { v: 2, sis, visto: false, modelos: [], anos: 7, goal: 'ap', custom: '', modo: 'per', per: -1, theme: 'auto', dark: 'auto', subs: exemplo(sis), years: [], sample: true, t: 0, mapa: {} }; };
+const novo = () => { const sis = M.preset('simples'); return { v: 2, sis, visto: false, modelos: [], anos: 7, goal: 'ap', custom: '', modo: 'per', per: -1, theme: 'auto', noite: '', dark: 'auto', subs: exemplo(sis), years: [], sample: true, t: 0, mapa: {} }; };
 // Aceita os dados do app antigo (CM Notas) e traduz para o formato novo.
 const premioNovo = o => ({ nome: 'Prêmio', min: '', quem: 'todas', piso: '', quando: 'periodo', obs: '', ...o });
 // Garante que o sistema tem a lista de prêmios, com campos simples.
@@ -139,24 +139,26 @@ const tierOf = n => { let t = null; if (n > 0) niveis().forEach(x => { if (n >= 
 const pl = n => `${n} conquista${n === 1 ? '' : 's'}`;
 const THEMES = [['auto', 'Automática'], ['blue', 'Azul', '#2454d3', '#1b3a8c'], ['teal', 'Petróleo', '#0f5560', '#0a3940'], ['green', 'Verde', '#1f6b45', '#12432b'], ['purple', 'Roxo', '#4b2a7a', '#2f1a4d'], ['pink', 'Rosa', '#a02c62', '#661a3d'], ['red', 'Vermelho', '#8c1c24', '#5a0f16'], ['orange', 'Laranja', '#a34a12', '#69300c'], ['graphite', 'Grafite', '#33363b', '#1f2124'], ['black', 'Preto', '#111111', '#0a0a0a'], ];
 const temas = () => [...THEMES, ...niveis().map(t => [t[0], t[1], TC[t[0]][0], TC[t[0]][1], t[2]])];
-let preview = null;
+let preview = null, corDe = 'dia'; // corDe: qual cor a grade está mudando
+const corAtual = () => corDe === 'noite' && S.noite ? S.noite : S.theme;
 function destaques() {
   if (!S.subs.length || S.sample) return 0; return S.sis.premios.reduce((a, p) => a + (p.quando === 'ano' ? [null] : M.idx(S.sis)).filter(i => M.premio(S.sis, S.subs, p, i).estado === 'sim').length, 0);
 }
 const totalD = () => !temPremio() ? 0 : S.years.reduce((a, y) => a + (y.al || 0), 0) + destaques();
 function applyTheme() {
-  const tot = totalD(), tr = tierOf(tot), pick = preview || (S.theme === 'auto' ? (tr ? tr[0] : 'blue') : S.theme), th = temas().find(t => t[0] === pick && t[2] && (preview || !t[4] || tot >= t[4])) || THEMES[1];
+  const tot = totalD(), tr = tierOf(tot), dark = S.dark === 'dark' || S.dark !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches, tema = dark && S.noite || S.theme, pick = preview || (tema === 'auto' ? (tr ? tr[0] : 'blue') : tema), th = temas().find(t => t[0] === pick && t[2] && (preview || !t[4] || tot >= t[4])) || THEMES[1];
   const de = document.documentElement; if (S.dark === 'auto') delete de.dataset.mode; else de.dataset.mode = S.dark;
-  const dark = S.dark === 'dark' || S.dark !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches, cor = dark ? th[3] : th[2];
+  $('dianoite').innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${dark ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5"/>' : '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>'}</svg>`; $('dianoite').setAttribute('aria-label', dark ? 'Mudar para o tema do dia' : 'Mudar para o tema da noite'); $('dianoite').onclick = () => { S.dark = dark ? 'light' : 'dark'; applyTheme(); save(); };
+  const cor = dark ? th[3] : th[2];
   de.style.setProperty('--cor', cor); window.Ponte?.cor(cor);
   const med = MET[th[0]] ? th[0] : '', rk = med ? TIERS.findIndex(x => x[0] === med) + 1 : 0;
   [2, 3, 4, 5, 7, 9, 11, 13, 15].forEach(n => de.classList.toggle('r' + n, rk >= n));
 
   if (med) de.dataset.medal = med; else delete de.dataset.medal;
-  $('cortxt').textContent = temPremio() ? `${pl(tot)}${tr ? ' · ' + tr[1] : ''}` : 'Cor do app, claro ou escuro';
+  $('cortxt').textContent = temPremio() ? `${pl(tot)}${tr ? ' · ' + tr[1] : ''}` : 'Dia, noite e a cor do app';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-const botaoTema = t => { const tot = totalD(), lock = t[4] && tot < t[4], met = MET[t[0]]; return `<button class="cor" data-th="${t[0]}" aria-pressed="${S.theme === t[0]}"${lock ? ` data-lock="1" aria-label="${t[1]}, bloqueada, precisa de ${pl(t[4])}"` : ''}><span class="sw${t[0] === 'auto' ? ' auto' : ''}${met ? ' metal' : ''}" style="${met || (t[2] ? 'background:' + t[2] : '')}"></span><b>${t[1]}</b>${t[4] ? `<small>${lock ? t[4] : '✓'}</small>` : ''}</button>`; };
+const botaoTema = t => { const tot = totalD(), lock = t[4] && tot < t[4], met = MET[t[0]]; return `<button class="cor" data-th="${t[0]}" aria-pressed="${corAtual() === t[0]}"${lock ? ` data-lock="1" aria-label="${t[1]}, bloqueada, precisa de ${pl(t[4])}"` : ''}><span class="sw${t[0] === 'auto' ? ' auto' : ''}${met ? ' metal' : ''}" style="${met || (t[2] ? 'background:' + t[2] : '')}"></span><b>${t[1]}</b>${t[4] ? `<small>${lock ? t[4] : '✓'}</small>` : ''}</button>`; };
 function painelNiveis(tot) {
   const s = S.sis, T = totalP(), porA = M.porAno(s), px = niveis().find(t => tot < t[2]), semestre = s.n === 1 && /semestre/i.test(s.per), un = semestre ? 'semestre' : 'ano';
   const series = ['6º ano', '7º ano', '8º ano', '9º ano', '1º do médio', '2º do médio', '3º do médio'], ops = Array.from({ length: 12 }, (_, i) => i + 1).map(a => `<option value="${a}"${a === S.anos ? ' selected' : ''}>${a} ${un}${a > 1 ? 's' : ''}${!semestre && a <= 7 ? ` (do ${series[7 - a]} ao fim do médio)` : ''}</option>`).join('');
@@ -165,14 +167,17 @@ function painelNiveis(tot) {
 }
 function toolTemas() {
   const tot = totalD();
-  tb.innerHTML = `<h3 class="sec">Claro ou escuro</h3><div class="modes">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, n]) => `<button data-md="${k}" aria-pressed="${S.dark === k}">${n}</button>`).join('')}</div>
-  <h3 class="sec">Cor</h3><div class="cores">${temas().filter(t => !MET[t[0]] && (t[0] !== 'auto' || temPremio())).map(botaoTema).join('')}</div>
+  tb.innerHTML = `<h3 class="sec">Dia ou noite</h3><div class="modes">${[['light', 'Dia'], ['dark', 'Noite'], ['auto', 'Automático']].map(([k, n]) => `<button data-md="${k}" aria-pressed="${S.dark === k}">${n}</button>`).join('')}</div>
+  <p class="shp" style="margin-top:8px">Automático segue o modo claro ou escuro do celular.</p>
+  <h3 class="sec">Cor</h3><label class="chk"><input type="checkbox" id="duas"${S.noite ? ' checked' : ''}>Usar outra cor à noite</label>${S.noite ? `<div class="modes" style="margin-bottom:10px">${[['dia', 'Cor do dia'], ['noite', 'Cor da noite']].map(([k, n]) => `<button data-qc="${k}" aria-pressed="${corDe === k}">${n}</button>`).join('')}</div>` : ''}<div class="cores">${temas().filter(t => !MET[t[0]] && (t[0] !== 'auto' || temPremio())).map(botaoTema).join('')}</div>
   <h3 class="sec">Cores especiais</h3>${temPremio() ? painelNiveis(tot) : `<p class="shp">Estas cores são liberadas com prêmios, e o modelo <b>${esc(S.sis.nome)}</b> não tem nenhum. Se a sua escola tiver, cadastre em Prêmios.</p><button class="btn" data-tool="premios">Cadastrar prêmio</button>`}`;
   if ($('tanos')) { $('tanos').onchange = e => { S.anos = +e.target.value; applyTheme(); save(); guarda(toolTemas); }; }
+  $('duas').onchange = e => { S.noite = e.target.checked ? S.theme : ''; corDe = e.target.checked ? 'noite' : 'dia'; applyTheme(); save(); guarda(toolTemas); };
+  tb.querySelectorAll('[data-qc]').forEach(b => b.onclick = () => { corDe = b.dataset.qc; guarda(toolTemas); });
   tb.querySelectorAll('[data-md]').forEach(b => b.onclick = () => { S.dark = b.dataset.md; applyTheme(); save(); toolTemas(); });
   tb.querySelectorAll('[data-th]').forEach(b => b.onclick = () => {
     if (b.dataset.lock) { const t = temas().find(x => x[0] === b.dataset.th); preview = t[0]; applyTheme(); fecha(); mostra('notas'); $('pvtxt').textContent = `Prévia: ${t[1]}. Precisa de ${pl(t[4])} para usar.`; $('pvbar').hidden = false; scrollTo({ top: 0 }); return; }
-    preview = null; $('pvbar').hidden = true; S.theme = b.dataset.th; applyTheme(); save(); const y = tp.firstElementChild.scrollTop; toolTemas(); tp.firstElementChild.scrollTop = y;
+    preview = null; $('pvbar').hidden = true; if (corDe === 'noite' && S.noite) S.noite = b.dataset.th; else S.theme = b.dataset.th; applyTheme(); save(); const y = tp.firstElementChild.scrollTop; toolTemas(); tp.firstElementChild.scrollTop = y;
   });
 }
 $('pvback').onclick = () => { preview = null; $('pvbar').hidden = true; applyTheme(); };
@@ -545,13 +550,16 @@ const FONTE = window.ATUALIZACAO; let nova = null, vista = 0, baixando = false;
 async function procuraVersao(agora) {
   if (!FONTE || !window.Ponte?.versao || !agora && (baixando || Date.now() - vista < 30 * 6e4)) return;
   try {
-    const r = await fetch(`${FONTE}/versao.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) return;
+    const r = await fetch(`${FONTE}/versao.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) return 'erro';
     const v = await r.json(); vista = Date.now(); if (baixando && !agora) return;
-    if (!(v.codigo > Ponte.versao()) || !/^[\w.-]+\.apk$/.test(v.arquivo) || !/^[0-9a-f]{64}$/.test(v.sha256)) return;
-    nova = v; $('novat').innerHTML = `<b>Nova versão disponível: ${esc(v.nome)}</b><br>${esc(v.novidades)}`; $('novav').hidden = false;
-  } catch (e) { /* sem internet: tenta na próxima vez */ }
+    if (!(v.codigo > Ponte.versao()) || !/^[\w.-]+\.apk$/.test(v.arquivo) || !/^[0-9a-f]{64}$/.test(v.sha256)) return 'igual';
+    nova = v; $('novat').innerHTML = `<b>Nova versão disponível: ${esc(v.nome)}</b><br>${esc(v.novidades)}`; $('novav').hidden = false; return 'nova';
+  } catch (e) { return 'erro'; /* sem internet: tenta na próxima vez */ }
 }
 document.addEventListener('baixando', e => { $('novat').textContent = `Baixando a atualização… ${e.detail}%`; });
+const versaoTxt = () => window.VERSAO ? `Você está na versão ${VERSAO}` : '';
+$('atualiza').hidden = !FONTE || !window.Ponte?.versao; $('vertxt').textContent = versaoTxt();
+$('procura').onclick = async () => { if (baixando) { mostra('notas'); return; } $('vertxt').textContent = 'Procurando…'; const r = await procuraVersao(true); $('vertxt').textContent = r === 'erro' ? 'Não consegui procurar. Confira a internet.' : r === 'igual' ? `Você já tem a mais nova${window.VERSAO ? ` (${VERSAO})` : ''}.` : versaoTxt(); if (r === 'nova') mostra('notas'); };
 $('novad').onclick = () => { $('novav').hidden = true; };
 $('novab').onclick = async () => {
   baixando = true; $('novab').disabled = true; $('novat').textContent = 'Baixando a atualização…';
@@ -562,7 +570,7 @@ $('novab').onclick = async () => {
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) procuraVersao(); });
 
-const TOOLS = { add: ['Adicionar', toolAdd], limpa: ['Apagar notas', toolLimpa], regras: ['Como a conta é feita', toolRegras], conta: ['Conta', toolConta], premios: ['Prêmios', toolPremios], sistema: ['Avaliação', toolSistema], meta: ['Minha meta', toolMeta], temas: ['Cores', toolTemas], sim: ['Simulador', toolSim], plano: ['Plano de estudo', toolPlano], graf: ['Gráfico', toolGraf], resumo: ['Resumo para WhatsApp', toolResumo], anos: ['Anos', toolAnos], bkp: ['Backup', toolBkp], colar: ['Colar texto do site', toolColar] };
+const TOOLS = { add: ['Adicionar', toolAdd], limpa: ['Apagar notas', toolLimpa], regras: ['Como a conta é feita', toolRegras], conta: ['Conta', toolConta], premios: ['Prêmios', toolPremios], sistema: ['Avaliação', toolSistema], meta: ['Minha meta', toolMeta], temas: ['Tema e cores', toolTemas], sim: ['Simulador', toolSim], plano: ['Plano de estudo', toolPlano], graf: ['Gráfico', toolGraf], resumo: ['Resumo para WhatsApp', toolResumo], anos: ['Anos', toolAnos], bkp: ['Backup', toolBkp], colar: ['Colar texto do site', toolColar] };
 ultimo = nucleo(); render(); grava(); pronto = true;
 if (N) N.ouvir(entrou); else msgS('Salvo só neste celular.');
 if (semEscolha() || !S.visto) inicio();

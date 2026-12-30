@@ -20,6 +20,7 @@ h1{font-weight:800;font-size:22px;letter-spacing:-.02em}
 .seg{display:flex;gap:4px;margin-top:14px;background:rgba(0,0,0,.24);border-radius:14px;padding:4px}
 .seg button{flex:1;border:0;background:none;color:#fff;font-weight:600;font-size:15px;min-height:44px;padding:4px;border-radius:11px}
 .seg button[aria-pressed=true]{background:#fff;color:#151a26}
+#dianoite{margin-left:auto;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(0,0,0,.24);color:#fff}
 
 /* cartões */
 main{padding-top:16px!important}

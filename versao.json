@@ -1,7 +1,7 @@
 {
- "codigo": 9,
- "nome": "1.7",
- "novidades": "O botão Atualizar agora vai direto para a versão mais nova.",
- "arquivo": "Minhas-Notas-1.7.apk",
- "sha256": "49df98786daaf1cb2832f27a0ea492120b5a289da35fb708a45bd102c33eac84"
+ "codigo": 10,
+ "nome": "1.8",
+ "novidades": "Botão de dia e noite no topo, uma cor para cada um, e Procurar atualização em Ajustes.",
+ "arquivo": "Minhas-Notas-1.8.apk",
+ "sha256": "d39c6552d57c868f756684d85ddc5b402a6d99a8e299fd872600e94a95bd3066"
 }
