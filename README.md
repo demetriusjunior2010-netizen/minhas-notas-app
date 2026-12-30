@@ -6,4 +6,4 @@ App Android para acompanhar as notas da escola.
 
 ## iPhone
 
-Abra no Safari: https://demetriusjunior2010-netizen.github.io/minhas-notas-app/
+Abra no Safari: https://minhas-notas-app-qrwj.netlify.app/
