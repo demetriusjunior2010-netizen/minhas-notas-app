@@ -1,7 +1,7 @@
 {
- "codigo": 3,
- "nome": "1.2",
- "novidades": "Aviso de atualização dentro do app e proteção reforçada.",
+ "codigo": 4,
+ "nome": "1.2.1",
+ "novidades": "Atualização de teste: se você está lendo isto, o aviso funciona.",
  "arquivo": "Minhas-Notas.apk",
- "sha256": "56baf3880f5ebba96d7e6e7d332397810d0b21d0c4d48c434897cd327c7e58bf"
+ "sha256": "fdbfb017b61cfa5f4273856c3639a72ee1df7d435f69d8ce33e3b8ec1e236d4c"
 }
