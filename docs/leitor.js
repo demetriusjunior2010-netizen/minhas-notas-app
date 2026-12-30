@@ -11,24 +11,64 @@
     if (v > max && !t.includes(',')) { duv = true; while (v > max) v /= 10; }
     return v > max ? { v: '', duv: true } : { v: String(+v.toFixed(2)).replace('.', ','), duv };
   }
+  // Conserta caracteres que o leitor confunde ("7;5", "8,O", "S,5"). Devolve [texto, mexeu] ou null se não é número.
+  function numero(t) {
+    const u = limpa(t); if (ehNum(u)) return [u, false];
+    const m = u.match(/^([\dOoQSsBlIZz]{1,3})[.,;:'’`´·]([\dOoQSsBlIZz]{1,2})$/); let v = null;
+    if (m && /\d/.test(u)) v = m[1] + ',' + m[2]; else if (/^1[OoQ]$/.test(u)) v = '10'; if (!v) return null;
+    v = v.replace(/[OoQ]/g, '0').replace(/[Ss]/g, '5').replace(/B/g, '8').replace(/[lI]/g, '1').replace(/[Zz]/g, '2'); return ehNum(v) ? [v, !/^\d+[.,;:'’`´·]\d+$/.test(u)] : null;
+  }
+  // Procura os valores que mais alinham os pontos: quanto mais pares na mesma linha (ou coluna), melhor.
+  // choca(i, j) diz quais não podem ficar juntos (palavras uma em cima da outra não são da mesma linha).
+  function alinha(n, pos, eixos, tol, choca) {
+    const X = new Uint8Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) X[i * n + j] = i !== j && choca(i, j) ? 1 : 0;
+    const v = new Float64Array(n), ord = Array.from({ length: n }, (_, i) => i), nota = q => { for (let i = 0; i < n; i++) v[i] = pos(i, q); ord.sort((a, b) => v[a] - v[b]); let s = 0; for (let i = 0; i < n; i++) for (let j = i + 1, d; j < n && (d = v[ord[j]] - v[ord[i]]) < tol; j++) s += (1 - d / tol) * (X[ord[i] * n + ord[j]] ? -4 : 1); return s - (.02 * Math.abs(s) + .15 * n / 10) * q.reduce((m, z) => m + Math.abs(z), 0) / q.length; };
+    let q = eixos.map(() => 0), top = nota(q); const anda = (k, p) => { if (k === eixos.length) { const s = nota(p); if (s > top + 1e-9) { top = s; q = [...p]; } return; } for (let z = -eixos[k]; z <= eixos[k] + 1e-9; z += .5) anda(k + 1, [...p, z]); };
+    anda(0, []);
+    for (let p = .25; p > .04; p /= 2) for (let vez = 0; vez < 3; vez++) for (let k = 0; k < q.length; k++) for (const d of [-p, p]) { const r = [...q]; r[k] += d; const s = nota(r); if (s > top) { top = s; q = r; } }
+    return q;
+  }
+  // Desfaz a perspectiva e a curva do papel, usando só a posição das palavras.
+  function planifica(ws, H) {
+    if (ws.length < 8) return ws;
+    const xs = ws.map(w => w.x), ys = ws.map(w => w.y), meio = a => (Math.min(...a) + Math.max(...a)) / 2, vao = a => Math.max(1, (Math.max(...a) - Math.min(...a)) / 2);
+    const cx = meio(xs), cy = meio(ys), rx = vao(xs), ry = vao(ys), U = ws.map(w => [(w.x - cx) / rx, (w.y - cy) / ry]);
+    const fy = (i, q) => ws[i].y - H * (q[0] * U[i][0] + q[1] * U[i][0] * U[i][1] + q[2] * U[i][0] ** 2), qy = alinha(ws.length, fy, [1, 3.5, 3], .5 * H, (i, j) => Math.abs(ws[i].x - ws[j].x) < .35 * ((ws[i].w || H) + (ws[j].w || H)));
+    let r = ws.map((w, i) => ({ ...w, y: fy(i, qy) }));
+    const N = r.map((w, i) => i).filter(i => numero(r[i].t)); if (N.length < 5) return r;
+    const fx = (i, q) => r[i].x - H * (q[0] * U[i][1] + q[1] * U[i][0] * U[i][1]), qx = alinha(N.length, (k, q) => fx(N[k], q), [6, 7], H, (k, z) => Math.abs(r[N[k]].y - r[N[z]].y) < .5 * H);
+    return r.map((w, i) => ({ ...w, x: fx(i, qx) }));
+  }
   function deFoto(ws, max) {
     ws = ws.filter(w => String(w.t).trim()); if (!ws.length) return null;
     const a = -med(ws.map(w => w.a || 0)) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     ws = ws.map(w => ({ ...w, x: w.x * c - w.y * s, y: w.x * s + w.y * c }));
-    const H = med(ws.map(w => w.h)) || 1, linhas = [];
-    for (const w of [...ws].sort((p, q) => p.y - q.y)) {
+    const H = med(ws.map(w => w.h)) || 1; ws = planifica(ws, H);
+    const larg = w => w.w || String(w.t).length * .5 * H, junta = [];
+    // "7," e "5" separados por um espacinho são o mesmo número.
+    for (const w of [...ws].sort((p, q) => p.x - q.x)) {
+      const k = junta.findIndex(z => Math.abs(z.y - w.y) < .5 * H && w.x - larg(w) / 2 - z.x - larg(z) / 2 < .9 * H && w.x > z.x && (/^\d{1,2}[.,]$/.test(z.t) && /^\d$/.test(w.t) || /^\d{1,2}$/.test(z.t) && /^[.,]\d$/.test(w.t)));
+      if (k < 0) { junta.push({ ...w }); continue; } const z = junta[k], e = z.x - larg(z) / 2, d = w.x + larg(w) / 2; Object.assign(z, { t: z.t + w.t, x: (e + d) / 2, w: d - e });
+    }
+    ws = junta; const nums = [], letras = ws.filter(w => /\p{L}{2}/u.test(w.t) && !numero(w.t));
+    for (const w of ws) { const n = numero(w.t); if (n) nums.push({ ...w, o: w, t: n[0], duv: n[1] }); }
+    // "Física 2": número colado no nome e fora de coluna faz parte do nome.
+    const perto = nums.filter(n => /^\d$/.test(n.t) && letras.some(l => Math.abs(l.y - n.y) < .5 * H && n.x > l.x && n.x - larg(n) / 2 - l.x - larg(l) / 2 < .8 * H) && nums.filter(q => q !== n && Math.abs(q.x - n.x) < 1.1 * H).length < 2);
+    // Cada fileira de notas é uma matéria; o nome é o que está à esquerda, mesmo em duas linhas.
+    const linhas = [];
+    for (const w of nums.filter(n => !perto.includes(n) && letras.some(l => l.x < n.x && Math.abs(l.y - n.y) < 1.6 * H)).sort((p, q) => p.y - q.y)) {
       const l = linhas.filter(l => Math.abs(l.y - w.y) < 0.6 * H).sort((p, q) => Math.abs(p.y - w.y) - Math.abs(q.y - w.y))[0];
       if (l) { l.w.push(w); l.y = l.w.reduce((m, z) => m + z.y, 0) / l.w.length; } else linhas.push({ y: w.y, w: [w] });
     }
-    const dados = [];
-    for (const l of linhas) {
-      l.w.sort((p, q) => p.x - q.x);
-      const i = l.w.findIndex(w => /\p{L}{2}/u.test(w.t)); if (i < 0) continue;
-      const j = l.w.findIndex((w, k) => k > i && ehNum(w.t)); if (j < 0) continue;
-      const nome = l.w.slice(i, j).filter(w => /[\p{L}\d]/u.test(w.t)).map(w => w.t).join(' ');
-      const nums = l.w.slice(j).filter(w => ehNum(w.t));
-      if (nome.replace(/[^\p{L}]/gu, '').length >= 3) dados.push({ y: l.y, nome, nums });
+    linhas.sort((p, q) => p.y - q.y);
+    const passo = linhas.length > 1 ? med(linhas.slice(1).map((l, i) => l.y - linhas[i].y)) : 3 * H, alcance = Math.max(.6 * H, Math.min(.48 * passo, 1.8 * H)), dados = linhas.map(l => ({ y: l.y, nums: l.w.sort((p, q) => p.x - q.x), pal: [] }));
+    for (const w of ws) { const d = dados.reduce((m, z) => !m || Math.abs(z.y - w.y) < Math.abs(m.y - w.y) ? z : m, null); if (d && Math.abs(d.y - w.y) < alcance && /[\p{L}\d]/u.test(w.t) && !d.nums.some(n => n.o === w)) d.pal.push(w); }
+    for (const d of dados) {
+      const L = []; for (const w of d.pal.sort((p, q) => p.y - q.y)) { const l = L.find(l => Math.abs(l.y - w.y) < .55 * H); l ? l.w.push(w) : L.push({ y: w.y, w: [w] }); }
+      const ini = Math.min(...d.pal.filter(w => /\p{L}{2}/u.test(w.t)).map(w => w.x)); d.nums = d.nums.filter(n => n.x > ini); const fim = d.nums[0]?.x;
+      d.nome = L.map(l => l.w.sort((p, q) => p.x - q.x)).flatMap(l => l.filter(w => w.x >= ini - .1 || /\p{L}/u.test(w.t))).filter(w => w.x < fim).map(w => w.t).join(' ');
     }
+    for (let i = dados.length; i--;) if (!dados[i].nums.length || dados[i].nome.replace(/[^\p{L}]/gu, '').length < 3) dados.splice(i, 1);
     if (!dados.length) return null;
     // Títulos como "1º BIMESTRE 2024" acima da tabela não são matérias.
     const maxN = Math.max(...dados.map(d => d.nums.length));
@@ -45,7 +85,7 @@
     });
     const lin = dados.map(d => {
       const cs = cols.map(() => ({ v: '', duv: false }));
-      for (const w of d.nums) { let b = 0; cols.forEach((k, i) => { if (Math.abs(k.x - w.x) < Math.abs(cols[b].x - w.x)) b = i; }); cs[b] = arruma(w.t, max); }
+      for (const w of d.nums) { let b = 0; cols.forEach((k, i) => { if (Math.abs(k.x - w.x) < Math.abs(cols[b].x - w.x)) b = i; }); const v = arruma(w.t, max); if (w.duv) v.duv = true; if (!cs[b].v) cs[b] = v; else if (v.v && v.v !== cs[b].v) cs[b].duv = true; }
       return { nome: d.nome, cs };
     });
     return { cab, lin };

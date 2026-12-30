@@ -1,7 +1,7 @@
 {
- "codigo": 10,
- "nome": "1.8",
- "novidades": "Botão de dia e noite no topo, uma cor para cada um, e Procurar atualização em Ajustes.",
- "arquivo": "Minhas-Notas-1.8.apk",
- "sha256": "d39c6552d57c868f756684d85ddc5b402a6d99a8e299fd872600e94a95bd3066"
+ "codigo": 11,
+ "nome": "1.9",
+ "novidades": "A leitura do boletim por foto ficou bem melhor em fotos tiradas de lado, de baixo ou com a folha curvada.",
+ "arquivo": "Minhas-Notas-1.9.apk",
+ "sha256": "dd4071301139953fbf527edfb0a3423d48f9a6fa55231e42c51e08eaf29f2278"
 }
