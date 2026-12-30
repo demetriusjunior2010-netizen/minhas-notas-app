@@ -1,7 +1,7 @@
 {
- "codigo": 7,
- "nome": "1.5",
- "novidades": "Conta para usar suas notas em qualquer celular, ou modo convidado, que salva só no aparelho.",
- "arquivo": "Minhas-Notas-1.5.apk",
- "sha256": "767bab7686b728e43eca2066372abf28ccb19a98c133d282be582763b366850a"
+ "codigo": 8,
+ "nome": "1.6",
+ "novidades": "Interface nova, mais limpa: abas Notas, Análise e Ajustes, e só o essencial em cada tela.",
+ "arquivo": "Minhas-Notas-1.6.apk",
+ "sha256": "2782ce8e02c43c42343a488b93a709cc2a03c29662272c16673ca873a7c25e3f"
 }

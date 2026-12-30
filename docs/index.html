@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://raw.githubusercontent.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2454d3">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Minhas Notas">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<title>Minhas Notas</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="ponte.js"></script>
+</head>
+<body>
+<div id="pvbar" hidden role="status"><span id="pvtxt"></span><button class="btn" id="pvback">Voltar ao meu tema</button></div>
+<div class="ov" id="toolp" hidden role="dialog" aria-modal="true" aria-labelledby="tooltitle">
+ <div class="folha"><div class="shh"><button id="toolclose" aria-label="Voltar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="tooltitle"></h2></div><div id="toolbody"></div></div>
+</div>
+<header>
+ <div class="fx" id="fx" aria-hidden="true"></div>
+ <div class="wrap">
+  <div class="brand"><svg class="logo" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#fff"/><path d="M17 45V33M32 45V25M47 45V17" stroke="#2454d3" stroke-width="8.5" stroke-linecap="round"/><path d="M47 17v.01" stroke="#ffb020" stroke-width="8.5" stroke-linecap="round"/></svg><h1 id="titulo">Minhas Notas</h1></div>
+  <div class="seg" role="group" aria-label="Período" id="tris"></div>
+ </div>
+</header>
+<main class="wrap">
+ <section id="aba-notas">
+  <div class="cartao nova" id="novav" hidden role="status"><span id="novat"></span><div class="mrow"><button class="btn pri" id="novab">Atualizar</button><button class="btn" id="novad">Depois</button></div></div>
+  <div class="cartao" id="painel">
+   <div class="ptop"><div><b class="big" id="big">–</b><span id="bigcap"></span></div><select id="goalg" aria-label="Meta"></select></div>
+   <div class="barra" id="barra" aria-hidden="true"></div>
+   <p id="dificil"></p>
+   <div id="premiado"></div>
+  </div>
+  <div class="tit"><h2>Matérias</h2><button class="btn pri" data-tool="add" id="abreadd">+ Adicionar</button></div>
+  <p class="shp" id="sample">Estas notas são só um exemplo. Elas somem quando você adicionar as suas.</p>
+  <div class="cartao board" id="board"></div>
+ </section>
+ <section id="aba-analise" hidden>
+  <div class="cartao lista"><button class="item" data-tool="sim"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.500 7.500h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span><b>Simulador</b><small>E se eu tirar tal nota?</small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="item" data-tool="plano"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v15H6a2 2 0 0 1-2-2zM20 5h-7v15h5a2 2 0 0 0 2-2z"/></svg><span><b>Plano de estudo</b><small>O que estudar primeiro</small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="item" data-tool="graf"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg><span><b>Gráfico</b><small>Como as notas mudaram</small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="item" data-tool="anos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span><b>Anos</b><small>Fechar o ano e ver os anteriores</small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="item" data-tool="resumo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span><b>Resumo para WhatsApp</b><small>Um texto pronto para mandar</small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+ </section>
+ <section id="aba-ajustes" hidden>
+  <div class="cartao lista"><button class="item" data-tool="conta" id="contabtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg><span><b id="contat">Entrar ou criar conta</b><small id="sync" role="status"></small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <h2 class="sec">Minha escola</h2>
+  <div class="cartao lista"><button class="item" data-tool="sistema"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span><b>Avaliação</b><small id="subtxt"></small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="item" data-tool="premios"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M9 14l-2 7 5-3 5 3-2-7"/></svg><span><b>Prêmios</b><small id="premtxt"></small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="item" data-tool="regras"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg><span><b>Como a conta é feita</b><small>As regras do seu modelo</small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <h2 class="sec">App</h2>
+  <div class="cartao lista"><button class="item" data-tool="temas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/></svg><span><b>Cores</b><small id="cortxt"></small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="item" data-tool="bkp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg><span><b>Backup</b><small>Guardar ou trazer uma cópia</small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="item" data-tool="limpa"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg><span><b>Apagar todas as notas</b><small>As matérias ficam</small></span><svg class="ic ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+ </section>
+</main>
+<div id="aviso" hidden role="status"><span id="avisot"></span><button id="undo">Desfazer</button></div>
+<nav class="abas" aria-label="Seções"><button data-aba="notas" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Notas</button><button data-aba="analise"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg>Análise</button><button data-aba="ajustes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes</button></nav>
+<script src="motor.js"></script><script src="leitor.js"></script><script src="config.js"></script><script src="nuvem.js"></script><script src="app.js"></script>
+</body>
+</html>
