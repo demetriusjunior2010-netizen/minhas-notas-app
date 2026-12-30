@@ -542,11 +542,11 @@ document.addEventListener('visibilitychange', () => { if (!conta) return; if (li
 
 /* ---------- aviso de versão nova ---------- */
 const FONTE = window.ATUALIZACAO; let nova = null, vista = 0, baixando = false;
-async function procuraVersao() {
-  if (!FONTE || !window.Ponte?.versao || baixando || Date.now() - vista < 6 * 36e5) return;
+async function procuraVersao(agora) {
+  if (!FONTE || !window.Ponte?.versao || !agora && (baixando || Date.now() - vista < 30 * 6e4)) return;
   try {
     const r = await fetch(`${FONTE}/versao.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) return;
-    const v = await r.json(); vista = Date.now();
+    const v = await r.json(); vista = Date.now(); if (baixando && !agora) return;
     if (!(v.codigo > Ponte.versao()) || !/^[\w.-]+\.apk$/.test(v.arquivo) || !/^[0-9a-f]{64}$/.test(v.sha256)) return;
     nova = v; $('novat').innerHTML = `<b>Nova versão disponível: ${esc(v.nome)}</b><br>${esc(v.novidades)}`; $('novav').hidden = false;
   } catch (e) { /* sem internet: tenta na próxima vez */ }
@@ -555,6 +555,7 @@ document.addEventListener('baixando', e => { $('novat').textContent = `Baixando 
 $('novad').onclick = () => { $('novav').hidden = true; };
 $('novab').onclick = async () => {
   baixando = true; $('novab').disabled = true; $('novat').textContent = 'Baixando a atualização…';
+  await procuraVersao(true); $('novat').textContent = 'Baixando a atualização…'; // pode ter saído outra depois do aviso: vai direto na mais nova
   try { await Ponte.atualizar(`${FONTE}/${nova.arquivo}`, nova.sha256); $('novat').textContent = 'Confirme a instalação na tela do Android. Suas notas continuam aqui.'; }
   catch (e) { $('novat').textContent = e.message === 'permissao' ? 'Permita que o Minhas Notas instale apps, volte para cá e toque em Atualizar de novo.' : 'Não consegui baixar a atualização. Confira a internet e tente de novo.'; }
   finally { baixando = false; $('novab').disabled = false; }

@@ -1,7 +1,7 @@
 {
- "codigo": 8,
- "nome": "1.6",
- "novidades": "Interface nova, mais limpa: abas Notas, Análise e Ajustes, e só o essencial em cada tela.",
- "arquivo": "Minhas-Notas-1.6.apk",
- "sha256": "2782ce8e02c43c42343a488b93a709cc2a03c29662272c16673ca873a7c25e3f"
+ "codigo": 9,
+ "nome": "1.7",
+ "novidades": "O botão Atualizar agora vai direto para a versão mais nova.",
+ "arquivo": "Minhas-Notas-1.7.apk",
+ "sha256": "49df98786daaf1cb2832f27a0ea492120b5a289da35fb708a45bd102c33eac84"
 }
