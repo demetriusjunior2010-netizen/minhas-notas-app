@@ -1,7 +1,7 @@
 {
- "codigo": 5,
- "nome": "1.3",
- "novidades": "Visual e ícone novos, modelo de avaliação da sua escola por foto ou texto, prêmios configuráveis e leitura de várias fotos.",
- "arquivo": "Minhas-Notas-1.3.apk",
- "sha256": "0ba0ce5747f44f7fbb8b8526e6efc619445c27e745f88e9f2ee744915d20c229"
+ "codigo": 6,
+ "nome": "1.4",
+ "novidades": "Cores especiais agora seguem os prêmios da sua escola: a última sai quando você ganhar todos.",
+ "arquivo": "Minhas-Notas-1.4.apk",
+ "sha256": "226984c4d11a9fe320d0fe613ca623ae55f193712cc7658dbab3204e2cce3c27"
 }
