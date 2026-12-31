@@ -19,7 +19,9 @@ header{background:var(--cor);color:#fff;padding:calc(16px + var(--alto)) 0 16px}
 h1{font-weight:800;font-size:22px;letter-spacing:-.02em}
 .seg{display:flex;gap:4px;margin-top:14px;background:rgba(0,0,0,.24);border-radius:14px;padding:4px}
 .seg button{flex:1;border:0;background:none;color:#fff;font-weight:600;font-size:15px;min-height:44px;padding:4px;border-radius:11px}
-.seg button[aria-pressed=true]{background:#fff;color:#151a26}
+.seg button[aria-pressed=true]{color:#151a26}
+.seg{position:relative}.seg button{position:relative;transition:color var(--rapida) var(--nat),transform var(--rapida) var(--nat)}
+.seg::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 4px*(var(--n,1) + 1))/var(--n,1));background:#fff;border-radius:11px;transform:translateX(calc(var(--i,0)*(100% + 4px)));transition:transform var(--rapida) var(--nat)}
 #dianoite{margin-left:auto;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(0,0,0,.24);color:#fff}
 
 /* cartões */
@@ -45,7 +47,7 @@ summary::-webkit-details-marker{display:none}
 .board{padding:0 16px;overflow:hidden}
 .sj{--st:var(--vai);border-bottom:1px solid var(--line)}.sj:last-child{border:0}.sj.ok{--st:var(--ok)}.sj.risk{--st:var(--risk)}
 .sj>summary{list-style:none;display:flex;align-items:center;gap:14px;padding:12px 0;cursor:pointer}
-.sj>summary .ir{margin-left:auto;transition:transform .2s}.sj[open]>summary .ir{transform:rotate(180deg)}
+.sj>summary .ir{margin-left:auto;transition:transform var(--rapida) var(--nat)}.sj[open]:not(.indo)>summary .ir{transform:rotate(180deg)}
 .anel{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:-.02em;background:radial-gradient(closest-side,var(--bg) 82%,transparent 84%),conic-gradient(var(--st) calc(var(--p,0)*1%),var(--line) 0)}
 .nm>span{font-weight:700;display:block;overflow-wrap:anywhere}
 .need{font-size:14px;line-height:1.35;color:var(--mute)}.need b{color:var(--ink)}.ok .need{color:var(--ok)}.risk .need,.risk .need b{color:var(--risk)}
@@ -122,7 +124,25 @@ textarea.res{min-height:240px;line-height:1.5}
 .tab input.duv{border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 15%,var(--bg))}
 .busy{opacity:.6;pointer-events:none}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}:root[data-medal] header,:root[data-medal] header::after,:root[data-medal] header .wrap::before{animation:none!important}}
+
+/* movimento: começa devagar, acelera e pousa com suavidade. Rápida nos toques de toda hora, normal no resto. */
+@property --p{syntax:"<number>";inherits:false;initial-value:0}
+:root{--nat:cubic-bezier(.45,.02,.15,1);--rapida:.18s;--normal:.34s}
+.anel{transition:--p var(--normal) var(--nat)}
+body,header,.cartao,.abas{transition:background-color var(--rapida) var(--nat)}
+.btn,.item,.opt,.cor,.link,.wa,.modes button,#aviso button{transition:transform var(--normal) var(--nat)}
+.abas button,#abreadd,#toolclose,#dianoite{transition:transform var(--rapida) var(--nat),color var(--rapida) var(--nat)}
+.btn:active,.cor:active,.modes button:active,.seg button:active,.abas button:active,#toolclose:active,#dianoite:active{transform:scale(.94)}
+.item:active,.opt:active{transform:scale(.98)}
+#dianoite .ic{animation:nasce var(--normal) var(--nat)}
+@keyframes nasce{from{transform:rotate(-70deg) scale(.6)}}
+/* as janelas somem com movimento, mas já deixam de receber toques na hora */
+#toolp,#aviso,#pvbar{transition:opacity var(--normal) var(--nat),transform var(--normal) var(--nat),display var(--normal) allow-discrete}
+#toolp.rapida,#toolp[hidden]{transition-duration:var(--rapida)}
+#toolp[hidden]{opacity:0;transform:translateY(28px);pointer-events:none}
+#aviso[hidden],#pvbar[hidden]{opacity:0;transform:translate(-50%,24px);pointer-events:none}
+@starting-style{#toolp:not([hidden]){opacity:0;transform:translateY(28px)}#aviso:not([hidden]),#pvbar:not([hidden]){opacity:0;transform:translate(-50%,24px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}#dianoite .ic{animation:none}:root[data-medal] header,:root[data-medal] header::after,:root[data-medal] header .wrap::before{animation:none!important}}
 
 /* temas especiais: metal polido com facetas de joia */
 :root{--m1:#4a2a12;--m2:#a0642e;--m3:#f2c08a;--m4:#7a4a20;--m5:#3b2210}

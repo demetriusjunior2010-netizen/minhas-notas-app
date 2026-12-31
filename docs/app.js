@@ -43,6 +43,18 @@ function migra(o) {
 const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 let conta = null, chave = VISIT, S, undo = null, ultimo = '', pronto = false;
 const abertas = new Set(); let aba = 'notas';
+// Movimento: mesma curva e tempos do estilo.css. RAPIDA nos toques de toda hora, NORMAL no resto.
+const RAPIDA = 180, NORMAL = 340, calmo = matchMedia('(prefers-reduced-motion: reduce)');
+const move = (el, quadros, ms) => calmo.matches || !el.animate ? null : el.animate(quadros, { duration: ms, easing: 'cubic-bezier(.45,.02,.15,1)' });
+const desliza = (el, lado) => move(el, [{ opacity: .2, transform: `translateX(${lado * 22}px)` }, { opacity: 1, transform: 'none' }], RAPIDA);
+// Matérias, prêmios e "Editar matéria" abrem e fecham crescendo, em vez de pular.
+document.addEventListener('click', e => {
+  const s = e.target.closest('summary'), d = s?.parentElement; if (!d || calmo.matches || !d.animate) return; e.preventDefault();
+  const de = d.offsetHeight, abrir = !d.open || d.fechando; d.mov?.cancel(); d.fechando = !abrir; d.open = true;
+  if (d.classList.contains('sj')) { const k = +d.id.slice(1); abrir ? abertas.add(k) : abertas.delete(k); d.classList.toggle('indo', !abrir); }
+  const cheio = d.offsetHeight, borda = cheio - d.clientHeight, a = d.mov = d.animate([{ height: de + 'px', overflow: 'hidden' }, { height: (abrir ? cheio : s.offsetHeight + borda + parseFloat(getComputedStyle(d).paddingTop)) + 'px', overflow: 'hidden' }], { duration: d.classList.contains('sj') ? RAPIDA : NORMAL, easing: 'cubic-bezier(.45,.02,.15,1)' });
+  a.onfinish = () => { if (d.mov !== a) return; d.mov = null; if (d.fechando) d.open = false; d.fechando = false; d.classList.remove('indo'); };
+});
 const uidSalvo = localStorage.getItem(UID);
 if (uidSalvo && le(VISIT + ':' + uidSalvo)) chave = VISIT + ':' + uidSalvo;
 S = migra(le(chave)) || (chave === VISIT && migra(le(ANTIGO))) || novo();
@@ -206,12 +218,12 @@ function render() {
 function update() {
   const s = S.sis; if (!metas().includes(S.goal)) S.goal = 'ap';
   const per = S.modo === 'per', i = curPer(), n = { ok: 0, go: 0, risk: 0 }, okn = []; let hard = null;
-  $('tris').hidden = aba !== 'notas' || !$('tris').childElementCount; $('tris').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === (per ? String(i) : 'fim')));
+  $('tris').hidden = aba !== 'notas' || !$('tris').childElementCount; $('tris').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === (per ? String(i) : 'fim'))); $('tris').style.setProperty('--n', $('tris').childElementCount || 1); $('tris').style.setProperty('--i', per ? M.idx(s).indexOf(i) : $('tris').childElementCount - 1);
   $('goalg').innerHTML = metas().map(k => `<option value="${k}"${S.goal === k ? ' selected' : ''}>${esc(metaC(k))}: ${g(metaV(k))}</option>`).join('') + `<option value="nova">${metaV('meta') == null ? 'Outra meta…' : 'Mudar minha meta…'}</option>`;
   painelPremios(per ? i : null); $('sample').hidden = !S.sample;
   S.subs.forEach((m, k) => {
     const o = situacao(m, S.goal, S.modo, i); n[o.st]++; if (o.st === 'ok') okn.push(m.name); if (o.hard && (!hard || o.hard.f > hard.f)) hard = { ...o.hard, name: m.name };
-    $('s' + k).className = 'sj ' + o.st; $('nf' + k).style.setProperty('--p', o.v == null ? 0 : Math.min(100, o.v / (o.max || 1) * 100)); $('nf' + k).textContent = f2(o.v); $('nd' + k).innerHTML = o.txt;
+    $('s' + k).className = 'sj ' + o.st + ($('s' + k).fechando ? ' indo' : ''); $('nf' + k).style.setProperty('--p', o.v == null ? 0 : Math.min(100, o.v / (o.max || 1) * 100)); $('nf' + k).textContent = f2(o.v); $('nd' + k).innerHTML = o.txt;
     $('fi' + k).hidden = per; $('fn' + k).innerHTML = M.idx(s).map(j => `<button data-t="${j}"><span>${esc(perN(j))}</span><b>${f2(M.per(s, m, j).fim)}</b></button>`).join('');
     M.idx(s).forEach(j => { const x = M.per(s, m, j); $(`pb${k}_${j}`).textContent = x.fim != null ? 'Nota ' + f2(x.fim) : x.parcial != null ? 'Até agora ' + f2(x.parcial) : '';
       const L = metas().map(q => [q, M.precisaPer(s, m, j, metaV(q))]).filter(z => z[1]), el = $(`nx${k}_${j}`); el.hidden = !L.length || x.parcial == null; $(`pe${k}_${j}`).hidden = !per || j !== i;
@@ -244,17 +256,17 @@ board.addEventListener('input', e => {
   update();
 });
 board.addEventListener('change', e => { const d = e.target.dataset; if (d.f !== 'skip') return; const m = S.subs[+d.k]; const nv = m.skip.filter(x => x !== d.c); if (!e.target.checked) nv.push(d.c); if (M.mains(S.sis, { skip: nv }).length) { m.skip = nv; S.sample = false; } render(); });
-board.addEventListener('toggle', e => { if (!e.target.classList.contains('sj')) return; const k = +e.target.id.slice(1); e.target.open ? abertas.add(k) : abertas.delete(k); }, true);
+board.addEventListener('toggle', e => { if (!e.target.classList.contains('sj') || e.target.fechando) return; const k = +e.target.id.slice(1); e.target.open ? abertas.add(k) : abertas.delete(k); }, true);
 board.addEventListener('click', e => { const f = e.target.closest('[data-t]'); if (f) { periodo(f.dataset.t); return; } const b = e.target.closest('[data-act]'); if (!b) return; const d = b.dataset, m = S.subs[+d.k];
   if (d.act === 'mais') { for (let j = 0; j <= +d.i; j++) m.p[j] ??= {}; const v = m.p[+d.i].v ??= {}, a = [].concat(v[d.c] ?? []); while (a.length < 2) a.push(''); a.push(''); v[d.c] = a; }
   if (d.act === 'del') { snap(`${m.name} removida.`); S.subs.splice(+d.k, 1); abertas.clear(); S.sample = false; } render(); });
 $('goalg').onchange = e => { const k = e.target.value; if (k === 'nova') { update(); abre('meta'); } else { S.goal = k; update(); } };
-const periodo = t => { if (t === 'fim') S.modo = 'ano'; else { S.modo = 'per'; S.per = +t; } update(); };
+const periodo = t => { const era = S.modo === 'per' ? curPer() : 99, vai = t === 'fim' ? 99 : +t; if (t === 'fim') S.modo = 'ano'; else { S.modo = 'per'; S.per = +t; } update(); if (era !== vai) for (const x of [$('board'), $('big').parentElement]) desliza(x, vai > era ? 1 : -1); };
 $('tris').onclick = e => { const b = e.target.closest('[data-t]'); if (b) periodo(b.dataset.t); };
 function mostra(a) {
-  aba = a; for (const x of ['notas', 'analise', 'ajustes']) $('aba-' + x).hidden = x !== a;
+  const T = ['notas', 'analise', 'ajustes'], lado = T.indexOf(a) - T.indexOf(aba); aba = a; for (const x of ['notas', 'analise', 'ajustes']) $('aba-' + x).hidden = x !== a;
   document.querySelectorAll('[data-aba]').forEach(b => b.dataset.aba === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('titulo').textContent = { notas: 'Minhas Notas', analise: 'Análise', ajustes: 'Ajustes' }[a]; $('tris').hidden = a !== 'notas' || !$('tris').childElementCount; scrollTo(0, 0);
+  $('titulo').textContent = { notas: 'Minhas Notas', analise: 'Análise', ajustes: 'Ajustes' }[a]; $('tris').hidden = a !== 'notas' || !$('tris').childElementCount; scrollTo(0, 0); if (lado) desliza($('aba-' + a), Math.sign(lado));
 }
 document.querySelector('.abas').onclick = e => { const b = e.target.closest('[data-aba]'); if (b) mostra(b.dataset.aba); };
 // Com o teclado aberto, a barra de baixo sai da frente.
@@ -284,7 +296,7 @@ const fecha = () => { tp.hidden = true; tp.classList.remove('cheia'); if (semEsc
 $('toolclose').onclick = fecha;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !tp.hidden) window.__voltar(); });
 window.__voltar = () => { if (!tp.hidden && bv) return false; if (!tp.hidden && !S.visto && tp.classList.contains('cheia')) { if (passo === 0) return false; inicio(); return true; } if (!tp.hidden) { fecha(); return true; } if (!$('pvbar').hidden) { $('pvback').click(); return true; } if (aba !== 'notas') { mostra('notas'); return true; } return false; };
-function abre(k, b) { volta = b || null; janela(TOOLS[k][0]); TOOLS[k][1](); $('toolclose').focus(); }
+function abre(k, b) { volta = b || null; tp.classList.toggle('rapida', k === 'add'); janela(TOOLS[k][0]); TOOLS[k][1](); $('toolclose').focus(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) abre(b.dataset.tool, b); });
 const copia = async (t, msg, ok) => { try { await (window.Ponte ? Ponte.copiar(t) : navigator.clipboard.writeText(t)); msg.textContent = ok; } catch (e) { msg.textContent = 'Não consegui copiar.'; } };
 
