@@ -1,7 +1,7 @@
 {
- "codigo": 12,
- "nome": "1.10",
- "novidades": "Animações novas, fluidas e naturais: rápidas nos botões mais usados e suaves no resto.",
- "arquivo": "Minhas-Notas-1.10.apk",
- "sha256": "c5905020487124e3911f10abadb697514490e626860c3321ad6b9814dbcfd056"
+ "codigo": 13,
+ "nome": "1.11",
+ "novidades": "Deslize o dedo para os lados para trocar entre Notas, Análise e Ajustes.",
+ "arquivo": "Minhas-Notas-1.11.apk",
+ "sha256": "285e94c2a4dcf822b21c82216cd8130d3cc258612b09c4f5e03b63f223d92079"
 }

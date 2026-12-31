@@ -3,6 +3,7 @@
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
+html{overflow-x:clip}
 body{background:var(--fundo);color:var(--ink);font:16px/1.5 Jakarta,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + var(--baixo))}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px}
 h1,h2,h3,p{margin:0}
@@ -124,6 +125,10 @@ textarea.res{min-height:240px;line-height:1.5}
 .tab input.duv{border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 15%,var(--bg))}
 .busy{opacity:.6;pointer-events:none}
 [hidden]{display:none!important}
+
+/* deslizar entre as telas */
+main{position:relative;min-height:calc(100dvh - 232px - var(--alto) - var(--baixo));touch-action:pan-y pinch-zoom}
+.solta{position:absolute;top:16px;left:16px;right:16px;pointer-events:none}
 
 /* movimento: começa devagar, acelera e pousa com suavidade. Rápida nos toques de toda hora, normal no resto. */
 @property --p{syntax:"<number>";inherits:false;initial-value:0}

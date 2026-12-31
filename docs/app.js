@@ -263,10 +263,54 @@ board.addEventListener('click', e => { const f = e.target.closest('[data-t]'); i
 $('goalg').onchange = e => { const k = e.target.value; if (k === 'nova') { update(); abre('meta'); } else { S.goal = k; update(); } };
 const periodo = t => { const era = S.modo === 'per' ? curPer() : 99, vai = t === 'fim' ? 99 : +t; if (t === 'fim') S.modo = 'ano'; else { S.modo = 'per'; S.per = +t; } update(); if (era !== vai) for (const x of [$('board'), $('big').parentElement]) desliza(x, vai > era ? 1 : -1); };
 $('tris').onclick = e => { const b = e.target.closest('[data-t]'); if (b) periodo(b.dataset.t); };
-function mostra(a) {
-  const T = ['notas', 'analise', 'ajustes'], lado = T.indexOf(a) - T.indexOf(aba); aba = a; for (const x of ['notas', 'analise', 'ajustes']) $('aba-' + x).hidden = x !== a;
+const larguraTela = () => document.documentElement.clientWidth;
+const ABAS = ['notas', 'analise', 'ajustes'], topoTela = document.querySelector('header');
+let passando = null; // termina na hora a passagem de tela que ainda estiver andando
+// Põe uma tela por cima do lugar dela, sem ocupar espaço, para as duas andarem lado a lado.
+const solta = (el, x, y) => { el.hidden = false; el.classList.add('solta'); el.style.transform = `translate(${x}px,${y}px)`; };
+const prende = el => { el.classList.remove('solta'); el.style.transform = ''; el.hidden = el.id !== 'aba-' + aba; };
+// Anda com as duas telas até o lugar. "curva" muda quando o dedo já deu o impulso.
+function passa(velha, nova, x0, xv, xn, y, ms, curva) {
+  const o = { duration: ms, easing: curva || 'cubic-bezier(.45,.02,.15,1)' }, L = calmo.matches || !velha.animate ? [] : [velha.animate([{ transform: `translate(${x0}px,${y}px)` }, { transform: `translate(${xv}px,${y}px)` }], o), nova.animate([{ transform: `translate(${x0 + xn - xv}px,0)` }, { transform: `translate(${xn}px,0)` }], o)];
+  const fim = passando = () => { if (passando !== fim) return; passando = null; L.forEach(a => a.cancel()); prende(velha); prende(nova); };
+  L.length ? L[0].onfinish = fim : fim();
+}
+// dx: quanto o dedo já arrastou a tela
+function mostra(a, dx) {
+  passando?.(); const lado = Math.sign(ABAS.indexOf(a) - ABAS.indexOf(aba)), velha = $('aba-' + aba), y0 = scrollY, h0 = topoTela.offsetHeight; aba = a; for (const x of ['notas', 'analise', 'ajustes']) $('aba-' + x).hidden = x !== a;
   document.querySelectorAll('[data-aba]').forEach(b => b.dataset.aba === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('titulo').textContent = { notas: 'Minhas Notas', analise: 'Análise', ajustes: 'Ajustes' }[a]; $('tris').hidden = a !== 'notas' || !$('tris').childElementCount; scrollTo(0, 0); if (lado) desliza($('aba-' + a), Math.sign(lado));
+  $('titulo').textContent = { notas: 'Minhas Notas', analise: 'Análise', ajustes: 'Ajustes' }[a]; $('tris').hidden = a !== 'notas' || !$('tris').childElementCount; scrollTo(0, 0); if (!lado) return;
+  const nova = $('aba-' + a), W = larguraTela(), visto = Math.max(0, h0 - y0), h1 = topoTela.offsetHeight, solto = dx != null;
+  if (visto !== h1) move(topoTela, [{ height: visto + 'px', overflow: 'hidden' }, { height: h1 + 'px', overflow: 'hidden' }], RAPIDA);
+  const y = Math.min(0, h0 - y0); solta(velha, dx || 0, y); passa(velha, nova, dx || 0, -lado * W, 0, y, solto ? 240 : RAPIDA, solto && 'cubic-bezier(.2,.65,.2,1)');
+}
+// Deslizar o dedo para o lado troca de tela: Notas, Análise, Ajustes.
+{
+  const area = document.querySelector('main'); let g = null;
+  const larga = () => { const q = g; g = null; if (!q?.viz) return; const velha = $('aba-' + aba), W = larguraTela(), x = q.x; velha.style.transform = ''; if (q.viz === velha) { move(velha, [{ transform: `translateX(${x}px)` }, { transform: 'none' }], NORMAL); return; }
+    solta(velha, x, 0); velha.classList.remove('solta'); const a = q.viz; passa(a, velha, x + q.lado * W, q.lado * W, 0, q.y, 240, 'cubic-bezier(.2,.65,.2,1)'); };
+  area.addEventListener('touchstart', e => {
+    if (e.touches.length > 1) { larga(); return; } const t = e.touches[0];
+    // As beiradas são do gesto de voltar do celular; com o teclado aberto a pessoa está digitando.
+    if (t.clientX < 24 || t.clientX > larguraTela() - 24 || document.body.classList.contains('teclado')) { g = null; return; }
+    g = { x0: t.clientX, y0: t.clientY, x: 0, pts: [[e.timeStamp, t.clientX]] };
+  }, { passive: true });
+  area.addEventListener('touchmove', e => {
+    if (!g) return; const t = e.touches[0]; let x = t.clientX - g.x0; const y = t.clientY - g.y0;
+    if (!g.indo) { if (Math.hypot(x, y) < 10) return; if (Math.abs(x) < 1.3 * Math.abs(y)) { g = null; return; } passando?.(); g.indo = true; g.x0 += Math.sign(x) * 10; x = t.clientX - g.x0; g.y = Math.max(0, scrollY - topoTela.offsetHeight); }
+    if (e.cancelable) e.preventDefault();
+    g.pts.push([e.timeStamp, t.clientX]); while (g.pts.length > 2 && e.timeStamp - g.pts[0][0] > 90) g.pts.shift();
+    const velha = $('aba-' + aba), lado = x < 0 ? 1 : -1, id = ABAS[ABAS.indexOf(aba) + lado], viz = id ? $('aba-' + id) : velha;
+    if (g.viz && g.viz !== viz && g.viz !== velha) prende(g.viz);
+    if (viz === velha) x *= .2; // não tem tela desse lado: segura, como um elástico
+    g.viz = viz; g.id = id; g.lado = lado; g.x = x; velha.style.transform = `translateX(${x}px)`; if (viz !== velha) solta(viz, x + lado * larguraTela(), g.y);
+  }, { passive: false });
+  area.addEventListener('touchend', e => {
+    if (!g?.indo || !g.viz) { g = null; return; } const [a, b] = [g.pts[0], g.pts.at(-1)], v = e.timeStamp - b[0] > 80 ? 0 : (b[1] - a[1]) / Math.max(1, b[0] - a[0]), W = larguraTela();
+    const vai = g.id && (Math.abs(g.x) > W * .3 && v * g.lado < .3 || Math.abs(g.x) > 24 && -v * g.lado > .35); if (!vai) { larga(); return; }
+    const { id, x, viz } = g; g = null; $('aba-' + aba).style.transform = ''; prende(viz); mostra(id, x);
+  });
+  area.addEventListener('touchcancel', larga);
 }
 document.querySelector('.abas').onclick = e => { const b = e.target.closest('[data-aba]'); if (b) mostra(b.dataset.aba); };
 // Com o teclado aberto, a barra de baixo sai da frente.
